@@ -75,9 +75,13 @@ public static class StatisticsEndpoints
             variation = Variation(months, sales, start, end, today),
             byStatus = sales.GroupBy(x => x.Status).Select(x => new { status = x.Key, count = x.Count() }).OrderByDescending(x => x.count),
             byOwner = sales.GroupBy(x => x.Name).OrderByDescending(x => x.Sum(y => y.Total))
-                .Select(x => new { name = x.Key, total = x.Sum(y => y.Total) }),
-            products = sales.SelectMany(x => x.Lines).GroupBy(x => x.Product, StringComparer.OrdinalIgnoreCase)
-                .Select(x => new { name = x.Key, quantity = x.Sum(y => y.Quantity) }).OrderByDescending(x => x.quantity).Take(6)
+                .Select(x => new { name = x.Key, total = x.Sum(y => y.Total),
+                    breakdown = x.GroupBy(y => y.Status).Select(g => new { status = g.Key, value = g.Sum(y => y.Total) }) }),
+            products = sales.SelectMany(sale => sale.Lines.Select(line => new { sale.Status, line.Product, line.Quantity }))
+                .GroupBy(x => x.Product, StringComparer.OrdinalIgnoreCase)
+                .Select(x => new { name = x.Key, quantity = x.Sum(y => y.Quantity),
+                    breakdown = x.GroupBy(y => y.Status).Select(g => new { status = g.Key, value = g.Sum(y => y.Quantity) }) })
+                .OrderByDescending(x => x.quantity).Take(6)
         });
     }
 
