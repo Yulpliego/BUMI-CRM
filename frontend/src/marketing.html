@@ -34,8 +34,8 @@
 
   @let stats = totals();
   <div class="marketing-metrics">
-    <article class="panel"><header><span>Campañas activas</span><bumi-icon name="marketing" /></header><strong>{{loading ? '—' : number.format(stats.active)}} <small>de {{number.format(campaigns.length)}}</small></strong></article>
-    <article class="panel"><header><span>Alcance total</span><bumi-icon name="estadisticas" /></header><strong>{{loading ? '—' : number.format(stats.reach)}}</strong></article>
+    <article class="panel"><header><span>Campañas activas</span><bumi-icon name="marketing" /></header><strong>{{loading ? '—' : number.format(stats.active)}} <small>de {{number.format(campaigns.length)}}</small></strong><small>Campañas que están en marcha</small></article>
+    <article class="panel"><header><span>Alcance total</span><bumi-icon name="estadisticas" /></header><strong>{{loading ? '—' : number.format(stats.reach)}}</strong><small>Suma del alcance reportado en todas las campañas</small></article>
     <article class="panel"><header><span>Prospectos obtenidos</span><bumi-icon name="clientes" /></header><strong>{{loading ? '—' : number.format(stats.leads)}}</strong><small>Personas que mostraron interés</small></article>
     <article class="panel"><header><span>Ingresos atribuidos</span><bumi-icon name="dinero" /></header><strong>{{attribution ? money.format(stats.revenue) : '—'}}</strong><small>Ventas registradas desde la captación</small></article>
   </div>

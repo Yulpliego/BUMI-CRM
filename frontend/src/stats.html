@@ -142,15 +142,30 @@
         @for (group of rankings(); track group.title) {
           <section class="panel padded">
             <header class="section-head"><div><h2>{{group.title}}</h2><p>{{group.subtitle}}</p></div></header>
+            @if (group.items.length && group.legend.length) {
+              <ul class="rank-legend" aria-label="Leyenda">
+                @for (item of group.legend; track item.label) {
+                  <li><i [style.background]="item.color" aria-hidden="true"></i>{{item.label}}</li>
+                }
+              </ul>
+            }
             <div class="insight-ranking">
               @for (item of group.items; track item.label) {
                 <div class="ranking-item">
                   <button type="button" [attr.aria-label]="item.label + ', ' + item.detail" (click)="pinRank(group.title, item.label)"
                     [attr.aria-pressed]="rankActive() === group.title + item.label">
                     <span>{{item.label}}</span><strong>{{item.display}}</strong>
-                    <span class="rank-track" aria-hidden="true"><i [style.width.%]="item.width"></i></span>
+                    <span class="rank-track" aria-hidden="true">
+                      @for (part of item.parts; track part.label) {
+                        <i [style.width.%]="part.width" [style.background]="part.color" [title]="part.detail"></i>
+                      }
+                    </span>
                   </button>
-                  <span class="rank-tooltip" aria-hidden="true">{{item.detail}}</span>
+                  <span class="rank-tooltip" aria-hidden="true">{{item.detail}}
+                    @if (item.parts.length > 1) {
+                      @for (part of item.parts; track part.label) {<br>{{part.detail}}}
+                    }
+                  </span>
                 </div>
               } @empty {<p class="empty">{{group.empty}}</p>}
             </div>

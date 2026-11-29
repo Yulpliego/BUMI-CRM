@@ -8,13 +8,17 @@ import { AnalyticChart } from './analytic-chart';
 interface Month { label: string; total: number; count: number; month: string; }
 interface Projection { label: string; estimate: number; low: number; high: number; }
 interface Forecast { model: string | null; months: number; through: string | null; meanError: number | null; forecast: Projection[]; reason: string | null; }
+interface Breakdown { status: string; value: number; }
 interface Stats {
   clients: number; leads: number; quoteCount: number; accepted: number; salesCount: number; revenue: number;
   start: string; end: string; months: Month[]; forecast: Forecast;
   owners: {id: number; name: string}[]; stages: {stage: string; count: number}[];
-  products: {name: string; quantity: number}[]; byOwner: {name: string; total: number}[];
+  products: {name: string; quantity: number; breakdown?: Breakdown[]}[];
+  byOwner: {name: string; total: number; breakdown?: Breakdown[]}[];
   byStatus: {status: string; count: number}[]; validation: Validation[]; variation: Variation | null;
 }
+
+const statusColors: Record<string, string> = {Registrada: '#0068a2', 'En proceso': '#6543a5', Completada: '#08788b', Cancelada: '#9b591b'};
 
 @Component({
   imports: [FormsModule, RouterLink, ReportTools, AnalyticChart],
@@ -78,11 +82,10 @@ export class DashboardPage {
   readonly segments = computed(() => {
     const data = this.stats();
     if (!data?.salesCount) return [];
-    const colors: Record<string, string> = {Registrada: '#557b9a', 'En proceso': '#103554', Completada: '#08788b', Cancelada: '#a47435'};
     let offset = 0;
     return data.byStatus.filter(item => item.count > 0).map(item => {
       const share = this.ratio(item.count, data.salesCount);
-      const segment = {label: item.status, value: item.count, color: colors[item.status] ?? '#567783', share, offset};
+      const segment = {label: item.status, value: item.count, color: statusColors[item.status] ?? '#567783', share, offset};
       offset += share;
       return segment;
     });
@@ -98,25 +101,31 @@ export class DashboardPage {
     const productPeak = Math.max(1, ...data.products.map(item => item.quantity));
     const stagePeak = Math.max(1, ...data.stages.map(item => item.count));
     const stageTotal = data.stages.reduce((sum, item) => sum + item.count, 0);
-    const portfolioTotal = data.clients + data.leads;
+    const legend = this.statuses.filter(status => data.byStatus.some(item => item.status === status && item.count > 0))
+      .map(label => ({label, color: statusColors[label]}));
+    const parts = (breakdown: Breakdown[] | undefined, total: number, max: number, monetary: boolean) => {
+      const format = monetary ? this.money : this.number;
+      if (!breakdown) return [{label: '', color: '#08788b', width: scale(total, max), detail: format.format(total)}];
+      return legend.flatMap(item => {
+        const value = breakdown.find(part => part.status === item.label)?.value ?? 0;
+        return value > 0 ? [{...item, width: scale(value, max), detail: item.label + ' · ' + format.format(value)}] : [];
+      });
+    };
     return [
-      {title: 'Ventas por responsable', subtitle: 'Importe en MXN según el filtro', empty: 'Sin ventas en el periodo.',
-        items: data.byOwner.map(item => ({label: item.name, display: this.money.format(item.total), width: scale(item.total, ownerPeak),
+      {title: 'Ventas por responsable', subtitle: 'Importe en MXN desglosado por estado de venta', empty: 'Sin ventas en el periodo.', legend,
+        items: data.byOwner.map(item => ({label: item.name, display: this.money.format(item.total), parts: parts(item.breakdown, item.total, ownerPeak, true),
           detail: this.money.format(item.total) + ' · ' + this.percent(item.total, data.revenue) + ' del total de ventas'}))},
-      {title: 'Productos más vendidos', subtitle: 'Productos con más unidades vendidas', empty: 'Sin productos vendidos en el periodo.',
-        items: data.products.map(item => ({label: item.name, display: this.number.format(item.quantity), width: scale(item.quantity, productPeak),
+      {title: 'Productos más vendidos', subtitle: 'Unidades por estado de venta', empty: 'Sin productos vendidos en el periodo.', legend,
+        items: data.products.map(item => ({label: item.name, display: this.number.format(item.quantity), parts: parts(item.breakdown, item.quantity, productPeak, false),
           detail: this.number.format(item.quantity) + ' unidades vendidas'}))},
       {title: 'Oportunidades por etapa', subtitle: 'Distribución actual de las oportunidades', empty: 'Sin oportunidades en la cartera activa.',
+        legend: [{label: 'Abiertas', color: '#0068a2'}, {label: 'Ganadas', color: '#08788b'}, {label: 'Perdidas', color: '#9b591b'}],
         items: stageTotal > 0 ? this.stages.map(label => {
           const count = this.stageCount(label, data);
-          return {label, display: this.number.format(count), width: scale(count, stagePeak),
+          const color = label === 'Ganada' ? '#08788b' : label === 'Perdida' ? '#9b591b' : '#0068a2';
+          return {label, display: this.number.format(count), parts: [{label, color, width: scale(count, stagePeak), detail: count + ' oportunidades'}],
             detail: count + ' oportunidades · ' + this.percent(count, stageTotal) + ' del total'};
         }) : []},
-      {title: 'Composición de la cartera activa', subtitle: 'Clientes y prospectos activos actualmente', empty: 'Sin clientes ni prospectos activos.',
-        items: portfolioTotal ? [{label: 'Clientes', count: data.clients}, {label: 'Prospectos', count: data.leads}].map(item => ({
-          label: item.label, display: this.number.format(item.count), width: scale(item.count, portfolioTotal),
-          detail: this.number.format(item.count) + ' registros · ' + this.percent(item.count, portfolioTotal) + ' de la cartera',
-        })) : []},
     ];
   });
 

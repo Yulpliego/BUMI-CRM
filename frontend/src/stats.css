@@ -85,9 +85,12 @@
 .ranking-item { position: relative; }
 .ranking-item button { grid-template-columns: minmax(0, 1fr) auto; }
 .ranking-item button span:first-child { overflow-wrap: anywhere; }
-.rank-track { grid-column: 1 / -1; height: 13px; display: block; border-radius: 4px; background: var(--bumi-surface); overflow: hidden; }
-.rank-track i { display: block; height: 100%; border-radius: inherit; background: var(--bumi-teal); }
-.ranking-item:nth-child(even) .rank-track i { background: #538ca3; }
+.rank-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0; margin: 0 0 6px; font-size: .8rem; color: var(--bumi-muted); }
+.rank-legend li { display: flex; align-items: center; gap: 6px; }
+.rank-legend i { width: 9px; height: 9px; border-radius: 2px; }
+.rank-track { grid-column: 1 / -1; height: 16px; display: flex; border-radius: 4px; overflow: hidden; background: var(--bumi-surface); }
+.rank-track i { flex: 0 0 auto; height: 100%; }
+.rank-track i + i { box-shadow: inset 1px 0 0 rgb(255 255 255 / .65); }
 .rank-tooltip {
   display: none;
   position: absolute;
