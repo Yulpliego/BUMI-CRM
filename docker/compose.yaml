@@ -30,6 +30,7 @@ services:
       CrmKeysPath: /keys
       BumiDemo__Enabled: ${BUMI_DEMO_ENABLED:-false}
       RecoveryMail__PublicOrigin: ${RECOVERY_MAIL_ORIGIN:-http://127.0.0.1:${CRM_WEB_PORT:-8080}}
+      RecoveryMail__BrevoApiKey: ${RECOVERY_MAIL_BREVO_API_KEY:-}
       RecoveryMail__Host: ${RECOVERY_MAIL_HOST:-}
       RecoveryMail__Port: ${RECOVERY_MAIL_PORT:-587}
       RecoveryMail__From: ${RECOVERY_MAIL_FROM:-}
@@ -54,9 +55,12 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${CRM_WEB_PORT:-8080}:80"
+      - "127.0.0.1:${CRM_TLS_PORT:-8443}:443"
     depends_on:
       backend:
         condition: service_healthy
+    volumes:
+      - certs:/etc/nginx/certs
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
       interval: 5s
@@ -66,3 +70,4 @@ services:
 volumes:
   database:
   keys:
+  certs:
