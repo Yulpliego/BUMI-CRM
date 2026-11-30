@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Authentication;
@@ -12,6 +13,7 @@ namespace NexoCrm;
 
 internal sealed class PasswordMail(IConfiguration config, IHostEnvironment host)
 {
+    private static readonly HttpClient Brevo = new(new HttpClientHandler { AllowAutoRedirect = false });
     private IConfigurationSection Settings => config.GetSection("RecoveryMail");
     public bool Pickup => host.IsDevelopment() && !string.IsNullOrWhiteSpace(Settings["PickupDirectory"]);
     private string Sender => Settings["From"] ?? (Pickup ? "acceso@bumi.test" : "");
@@ -27,7 +29,7 @@ internal sealed class PasswordMail(IConfiguration config, IHostEnvironment host)
         }
     }
     public bool Available => Origin is not null && MailAddress.TryCreate(Sender, out _) &&
-        (Pickup || !string.IsNullOrWhiteSpace(Settings["Host"]));
+        (Pickup || !string.IsNullOrWhiteSpace(Settings["BrevoApiKey"]) || !string.IsNullOrWhiteSpace(Settings["Host"]));
 
     public async Task Send(string recipient, string token, string code, CancellationToken cancellation)
     {
@@ -46,6 +48,24 @@ internal sealed class PasswordMail(IConfiguration config, IHostEnvironment host)
 
     private async Task SendMessage(string recipient, string subject, string body, CancellationToken cancellation)
     {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        if (!Pickup && Settings["BrevoApiKey"] is { } key && !string.IsNullOrWhiteSpace(key))
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.brevo.com/v3/smtp/email");
+            request.Headers.Add("api-key", key.Trim());
+            request.Content = JsonContent.Create(new
+            {
+                sender = new { email = new MailAddress(Sender).Address, name = "BUMI" },
+                to = new[] { new { email = new MailAddress(recipient).Address } },
+                subject,
+                textContent = body
+            });
+            using var response = await Brevo.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            response.EnsureSuccessStatusCode();
+            return;
+        }
+
         using var message = new MailMessage(new MailAddress(Sender, "BUMI"), new MailAddress(recipient))
         {
             Subject = subject,
@@ -67,8 +87,6 @@ internal sealed class PasswordMail(IConfiguration config, IHostEnvironment host)
             if (Settings["Username"] is { Length: > 0 } user)
                 smtp.Credentials = new NetworkCredential(user, Settings["Password"]);
         }
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(20));
         await smtp.SendMailAsync(message, timeout.Token);
     }
 }

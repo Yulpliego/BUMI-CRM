@@ -71,8 +71,10 @@ public static class AuthEndpoints
                 ["proveedores"] = CrmRules.SuppliersEditors
             }
         }));
+        admin.MapPost("/accounts", CreateAccount);
         admin.MapPut("/accounts/{id:int}/rol", AssignRole);
         admin.MapPut("/accounts/{id:int}", ToggleAccount);
+        admin.MapPost("/accounts/{id:int}/reiniciar-autenticador", ResetUserAuthenticator);
         admin.MapDelete("/accounts/{id:int}", DeleteAccount);
     }
 
@@ -341,6 +343,47 @@ public static class AuthEndpoints
         return Results.NoContent();
     }
 
+    private static async Task<IResult> CreateAccount(NewAccount input, CrmDb db, IPasswordHasher<Account> hasher)
+    {
+        var name = CrmRules.Clean(input.Name);
+        var email = CrmRules.Clean(input.Email).ToLowerInvariant();
+        if (name.Length is 0 or > 120) return CrmRules.Error("Escribe el nombre del usuario (máximo 120 caracteres).");
+        if (!CrmRules.Text(email, 160, true) || !CrmRules.Email(email)) return CrmRules.Error("Escribe un correo válido.");
+        if (!CrmRules.Team.Contains(input.Role)) return CrmRules.Error("Selecciona un rol válido.");
+        if (await db.Accounts.AnyAsync(account => account.Email == email))
+            return CrmRules.Conflict("Ya existe una cuenta con ese correo.");
+
+        var temporary = TemporaryPassword();
+        var account = new Account { Name = name, Email = email, Role = input.Role! };
+        SetPassword(account, temporary, hasher);
+        db.Accounts.Add(account);
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException) { return CrmRules.Conflict("Ya existe una cuenta con ese correo."); }
+
+        return Results.Ok(new
+        {
+            account.Id, account.Name, account.Email, account.Role, account.Active,
+            current = false, lastSession = (DateTimeOffset?)null, temporaryPassword = temporary
+        });
+    }
+
+    private static async Task<IResult> ResetUserAuthenticator(int id, ClaimsPrincipal user, CrmDb db)
+    {
+        if (id == user.UserId()) return CrmRules.Error("Reinicia tu propio 2FA desde Mi cuenta.");
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var account = await db.Accounts.FindAsync(id);
+        if (account is null || account.DeletedAt.HasValue) return Results.NotFound();
+
+        await db.AccountFactors.Where(factor => factor.AccountId == id).ExecuteDeleteAsync();
+        await db.RecoveryCodes.Where(code => code.AccountId == id).ExecuteDeleteAsync();
+        await db.LoginChallenges.Where(challenge => challenge.AccountId == id).ExecuteDeleteAsync();
+        account.SessionVersion = Guid.NewGuid();
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return CrmRules.Conflict("Esta cuenta cambió. Actualiza la página y vuelve a intentarlo."); }
+        await transaction.CommitAsync();
+        return Results.NoContent();
+    }
+
     private static async Task<IResult> ToggleAccount(int id, AccountToggle input, ClaimsPrincipal user, CrmDb db)
     {
         if (id == user.UserId() && !input.Active) return CrmRules.Error("No puedes desactivar tu propia cuenta.");
@@ -395,6 +438,9 @@ public static class AuthEndpoints
         account.PasswordHash = hasher.HashPassword(account, password);
         account.SessionVersion = Guid.NewGuid();
     }
+    // Contraseña temporal de alta: "Bumi-" + 16 caracteres sin letras/dígitos ambiguos (0/O, 1/l/I).
+    internal static string TemporaryPassword()
+        => "Bumi-" + RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", 16);
     private static IResult InvalidRecovery() => CrmRules.Error("No se pudo recuperar la cuenta. Revisa el correo y los dos códigos.");
     private static CookieOptions ChallengeOptions(HttpContext context) => new()
     {
@@ -416,6 +462,7 @@ public static class AuthEndpoints
     private sealed record RecoveryInput(string? Email, string? Code, string? RecoveryCode, string? Password);
     private sealed record BackupRecoveryInput(string? RecoveryCode, string? Password);
     private sealed record ResetInput(string? Password, bool AddPhone = false);
+    private sealed record NewAccount(string? Name, string? Email, string? Role);
     private sealed record AccountToggle(bool Active);
     private sealed record AccountRole(string Role);
     private sealed record Toggle(bool Enabled);
