@@ -109,49 +109,7 @@
               <span class="home-legend">Ventas en MXN</span>
             </header>
             @if (chart().max > 0) {
-              <div class="home-chart-scroll">
-                <div class="home-chart" [style.min-width.px]="chart().points.length > 8 ? 680 : null">
-                  <div class="home-scale" aria-hidden="true">
-                    @for (tick of chart().ticks; track tick.y) {<span [style.top.%]="tick.y / 2.2">{{tick.label}}</span>}
-                  </div>
-                  <div class="home-plot">
-                    <svg viewBox="0 0 760 220" preserveAspectRatio="none" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="home-sales-fill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stop-color="#08788b" stop-opacity=".16"/>
-                          <stop offset="100%" stop-color="#08788b" stop-opacity="0"/>
-                        </linearGradient>
-                      </defs>
-                      @for (tick of chart().ticks; track tick.y) {
-                        <line x1="0" x2="760" [attr.y1]="tick.y" [attr.y2]="tick.y" stroke="#dae7ee" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
-                      }
-                      <path [attr.d]="chart().area" fill="url(#home-sales-fill)" />
-                      @if (selected(); as point) {
-                        <line [attr.x1]="point.x" [attr.x2]="point.x" y1="14" y2="208" stroke="#8298aa"
-                          stroke-dasharray="3 5" vector-effect="non-scaling-stroke" />
-                      }
-                      <path [attr.d]="chart().path" stroke="#103554" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/>
-                    </svg>
-                    @if (selected(); as point) {
-                      <div class="home-chart-tooltip" aria-hidden="true" [style.--home-tip-x]="point.x / 7.6 + '%'">
-                        <small>{{short(point.from)}} – {{short(point.through)}}</small><strong>{{money.format(point.total)}}</strong>
-                      </div>
-                    }
-                    @for (point of chart().points; track point.from; let i = $index) {
-                      <button type="button" class="home-point" [class.home-point-current]="point === selected()"
-                        [style.left.%]="point.x / 7.6" [style.top.%]="point.y / 2.2"
-                        [attr.aria-label]="date(point.from) + ' a ' + date(point.through) + ': ' + money.format(point.total) + ' MXN'"
-                        (mouseenter)="highlighted.set(i)" (focus)="highlighted.set(i)" (click)="highlighted.set(i)"></button>
-                    }
-                  </div>
-                  <div class="home-x-axis" aria-hidden="true">
-                    @for (point of chart().points; track point.from) {<span>{{short(point.from)}}</span>}
-                  </div>
-                </div>
-              </div>
-              @if (selected(); as point) {
-                <div class="sr-only" aria-live="polite"><span>{{date(point.from)}} – {{date(point.through)}}</span><strong>{{money.format(point.total)}} MXN</strong></div>
-              }
+              <bumi-echart [option]="salesOption()" [height]="240" caption="Rendimiento de ventas en pesos mexicanos" />
             } @else {
               <p class="home-empty home-empty-chart">Sin ventas registradas en el periodo seleccionado.</p>
             }

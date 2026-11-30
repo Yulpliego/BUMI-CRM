@@ -187,45 +187,6 @@
   font-weight: 650;
 }
 .home-legend::before { content: ""; width: 15px; height: 3px; border-radius: 5px; background: var(--bumi-navy); }
-.home-chart-scroll { overflow-x: auto; margin-top: .9rem; padding: .35rem .3rem; }
-.home-chart { display: grid; grid-template-columns: 42px minmax(0, 1fr); }
-.home-scale, .home-plot { height: clamp(145px, 19vw, 245px); position: relative; }
-.home-scale { margin-right: .35rem; }
-.home-scale span { position: absolute; right: 0; color: var(--home-muted); font-size: .68rem; transform: translateY(-50%); font-variant-numeric: tabular-nums; }
-.home-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.home-point {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  display: grid;
-  place-content: center;
-}
-.home-point::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--bumi-navy); background: white; }
-.home-point-current::before { background: var(--bumi-teal); outline: 4px solid var(--bumi-teal-soft); }
-.home-x-axis { grid-column: 2; display: flex; margin: .22rem 0 .45rem; }
-.home-x-axis span { flex: 1; text-align: center; color: var(--home-muted); white-space: nowrap; font-size: .68rem; }
-.home-chart-tooltip {
-  position: absolute;
-  left: clamp(62px,var(--home-tip-x),calc(100% - 62px));
-  top: 4px;
-  min-width: 112px;
-  transform: translateX(-50%);
-  display: grid;
-  gap: .24rem;
-  padding: .42rem .52rem;
-  border-radius: 7px;
-  background: var(--bumi-navy);
-  color: #fff;
-  font-size: .8rem;
-  box-shadow: 0 4px 10px #112f4730;
-  pointer-events: none;
-}
-.home-chart-tooltip small { font-size: .67rem; color: #d9edf1; }
 .home-task-icon { display: inline-flex; align-items: center; }
 .home-empty { color: var(--home-muted); margin: .7rem 0; font-size: .83rem; }
 .home-empty-chart { padding: clamp(1rem, 5vw, 3rem); text-align: center; background: #f5f9fc; border-radius: 8px; }
@@ -308,7 +269,5 @@ a.home-side-row:hover strong, a.home-side-row:hover span { color: var(--home-blu
   .home-analyst:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .home-table-actions { width: 100%; }
   .home-search { width: auto; flex: 1; min-width: 130px; }
-  .home-scale { margin-right: .22rem; }
-  .home-chart { min-width: 325px; }
 }
 
