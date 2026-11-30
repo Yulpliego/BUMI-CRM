@@ -33,7 +33,7 @@ La cuenta de demostración de Windows es `admin@nexo.test` con contraseña `Nexo
 Todos los roles requieren verificación en dos pasos. En el primer acceso, escanea el QR con una app autenticadora compatible con TOTP o agrega la clave manualmente. Después ingresa el código de seis dígitos en BUMI y guarda los códigos de respaldo. Si vuelves a iniciar antes de confirmar la vinculación, puedes usar la misma entrada de tu autenticador. La pantalla ofrece generar otro QR si necesitas reemplazarla. En accesos posteriores usa el código de la app o un código de respaldo disponible. Para recuperar la contraseña con códigos, ingresa un código de respaldo sin usar y luego elige una contraseña nueva. El código se consume al guardar la contraseña. Desde **Mi cuenta** puedes vincular otro teléfono y, si eres administrador, activar o desactivar cuentas del equipo.
 
 
-El lanzador usa PostgreSQL en `127.0.0.1:55432` y la base `nexo_crm`. Los binarios y datos portátiles se guardan fuera de la carpeta de código, en la ruta `RuntimePath`. Para una instancia existente, define `ConnectionStrings__Crm` antes de ejecutar el lanzador. La cuenta debe tener permisos para crear tablas en la primera ejecución. El esquema inicial se crea mediante `EnsureCreated`. El arranque aplica una actualización idempotente para conservar los datos de la versión anterior y habilitar la verificación y la auditoría.
+El lanzador usa PostgreSQL en `127.0.0.1:55432` y la base `nexo_crm`. Los binarios y datos portátiles se guardan en `%LOCALAPPDATA%\BUMI-CRM` por defecto. Si ya tienes otra carpeta de trabajo con tus datos locales y claves, usa `-RuntimePath` con esa ruta. Para una instancia existente, define `ConnectionStrings__Crm` antes de ejecutar el lanzador. La cuenta debe tener permisos para crear tablas en la primera ejecución. El esquema inicial se crea mediante `EnsureCreated`. El arranque aplica una actualización idempotente para conservar los datos de la versión anterior y habilitar la verificación y la auditoría.
 
 ## Recuperación de contraseña por correo
 
@@ -54,6 +54,8 @@ Si el enlace usa `127.0.0.1`, ábrelo en la misma computadora donde corre BUMI. 
 | `RecoveryMail__Username` y `RecoveryMail__Password` | Credenciales SMTP si el proveedor las requiere. |
 
 Cada correo de recuperación incluye un enlace y un código. Caducan en 15 minutos y comparten un solo uso. Si el mensaje no llega, puedes solicitar otro después de dos minutos. El flujo restablece la contraseña. Al vincular otro teléfono, el autenticador anterior se conserva hasta confirmar el nuevo QR. La verificación en dos pasos sigue activa. En **Alternativas de acceso** puedes usar un código de respaldo o una llave registrada. El formulario **Usar mis códigos** conserva la recuperación con app autenticadora y código de respaldo.
+
+**Brevo por HTTPS.** Verifica un remitente en Brevo y guarda su clave de API en `RecoveryMail__BrevoApiKey` como secreto de Render. Configura `RecoveryMail__From` con el remitente verificado y `RecoveryMail__PublicOrigin` con `https://bumi-crm.onrender.com`. Docker Compose acepta los valores equivalentes `RECOVERY_MAIL_BREVO_API_KEY`, `RECOVERY_MAIL_FROM` y `RECOVERY_MAIL_ORIGIN`.
 
 ## Ejecutar con Docker Compose
 
