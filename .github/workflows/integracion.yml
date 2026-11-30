@@ -8,6 +8,17 @@ permissions:
   contents: read
 
 jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pruebas unitarias del backend
+        run: dotnet test backend.Tests/NexoCrm.Api.Tests.csproj -v minimal
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
